@@ -1,0 +1,695 @@
+<!doctype html>
+<html lang="de"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Padel Scoreboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,500;0,700;0,900;1,700;1,900&display=swap" rel="stylesheet">
+<style>
+:root{--y:#e6ff3d;--a:#2b7fff;--b:#ff4f7b;
+  /* SCHRIFTEN: hier ändern */
+  --ui:"Avenir Next","Helvetica Neue",-apple-system,Arial,sans-serif;
+  --num:"Roboto","Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box;margin:0;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html,body{height:100%;background:#0a0f1c;color:#fff;font-family:var(--ui);overflow:hidden}
+#app{height:100vh;height:100dvh;display:grid;grid-template-rows:auto auto minmax(0,1fr);padding:1.5vh 2vw 6vh;gap:1vh}
+.top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:2vw}
+.name{font-size:min(5vh,4vw);font-weight:800;padding:.4vh 2vw;border-radius:99px;justify-self:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;cursor:pointer}
+.name.srv{background:var(--y);color:#000;box-shadow:0 0 3vh var(--y)}
+.name.dbl{display:flex;gap:1.2vw;padding:0;overflow:visible;align-items:center;justify-content:center}
+.ini{min-width:min(11vh,9vw);height:min(7.5vh,6vw);padding:0 1.2vw;display:flex;align-items:center;justify-content:center;border-radius:99px;border:3px solid #ffffff55;background:#ffffff1a;font-family:var(--num);font-weight:900;font-size:min(4vh,3.3vw);line-height:1;white-space:nowrap}
+.ini.on{background:var(--y);color:#000;box-shadow:0 0 3vh var(--y)}
+#time{font-family:var(--num);font-weight:700;font-variant-numeric:tabular-nums;font-size:min(6vh,5vw);letter-spacing:.06em;opacity:.9}
+.games{display:flex;align-items:center;justify-content:center;gap:3vw}
+.gbox{min-width:22vw;background:#ffffff12;border-radius:2.5vh;display:flex;align-items:center;justify-content:center;font-family:var(--num);font-size:min(20vh,14vw);font-weight:900;font-style:italic;padding:0 2vw;line-height:1.05}
+.gsep{font-family:var(--num);font-size:min(14vh,10vw);font-weight:900;opacity:.6}
+.glabel{font-size:min(2.4vh,2vw);opacity:.6;text-transform:uppercase;letter-spacing:.2em;text-align:center}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 22vw minmax(0,1fr);gap:1.5vw;min-height:0;align-items:center}
+.pan{border-radius:3vh;display:flex;align-items:center;justify-content:center;border:2px solid;position:relative;overflow:hidden;min-width:0;height:52vh;max-height:100%}
+.pan.c0{background:linear-gradient(135deg,#12305f,#0c1c3a);border-color:var(--a);box-shadow:0 0 4vh #2b7fff55 inset}
+.pan.c1{background:linear-gradient(225deg,#5f1230,#3a0c1c);border-color:var(--b);box-shadow:0 0 4vh #ff4f7b55 inset}
+.pts{font-family:var(--num);font-style:italic;font-weight:900;line-height:1;white-space:nowrap;text-shadow:0 0 3vh currentColor}
+.pts span{display:inline-block}
+.pts.txt{letter-spacing:.02em}
+.c0 .pts{color:#bcd7ff}.c1 .pts{color:#ffc2d3}
+.side{position:absolute;top:1.5vh;right:2vw;font-size:min(3.5vh,3vw);font-weight:800;color:var(--y)}
+.sets{display:flex;flex-direction:column;justify-content:center;gap:.6vh;min-width:0}
+.row{background:#ffffff14;border-radius:1.6vh;padding:.5vh .4vw .6vh;text-align:center;margin-top:.4vh}
+.row small{display:block;font-size:min(1.9vh,1.5vw);opacity:.7;letter-spacing:.08em;text-transform:uppercase}
+.row b{display:block;font-family:var(--num);font-size:min(7vh,5.4vw,calc((44vh / var(--rows,1) - 4.5vh) / 1.05));line-height:1.05;font-weight:900;font-style:italic;white-space:nowrap}
+#st{position:fixed;right:1vw;bottom:.3vh;font-size:1.5vh;opacity:.6;z-index:6}
+
+#nav{position:fixed;left:50%;bottom:.8vh;transform:translateX(-50%);display:flex;gap:.8vw;background:#ffffff1f;border-radius:99px;padding:.3vh .8vw;z-index:5;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#nav button{background:none;border:0;color:#fff;font-size:max(1.9vh,13px);padding:.55vh 2.6vw;border-radius:99px;opacity:.75;font-family:inherit}
+#nav button.on{background:var(--y);color:#000;opacity:1;font-weight:800}
+#nav button.hint{animation:blink 1s infinite;opacity:1;font-weight:800}
+@keyframes blink{50%{background:var(--y);color:#000}}
+
+.page{display:none;position:absolute;inset:0;overflow:auto;padding:3vh 4vw 10vh;-webkit-overflow-scrolling:touch}
+.page h1{font-size:max(3.4vh,20px);margin-bottom:2vh}
+.card{background:#ffffff0f;border-radius:2vh;padding:2vh 2.5vw;margin-bottom:2vh}
+.hd{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.5vh 2vw;font-size:max(3vh,18px);font-weight:800}
+.hd span:first-child{min-width:0;overflow-wrap:anywhere}
+.hd .res{font-family:var(--num);font-weight:900;font-style:italic;color:var(--y)}
+.sub{opacity:.6;font-size:max(2vh,13px);margin-top:.5vh}
+.st{margin:1.6vh 0}
+.st .l{display:grid;grid-template-columns:1fr auto 1fr;font-size:max(2.6vh,16px);gap:2vw}
+.st .l span:first-child{text-align:left;font-weight:800;font-family:var(--num)}
+.st .l span:last-child{text-align:right;font-weight:800;font-family:var(--num)}
+.st .l em{font-style:normal;opacity:.65;text-align:center}
+.bar{display:flex;height:1.2vh;min-height:8px;border-radius:99px;overflow:hidden;margin-top:.8vh;background:#ffffff14}
+.bar i{display:block;height:100%}
+.bar i:first-child{background:var(--a)}.bar i:last-child{background:var(--b)}
+.btn{background:#ffffff1f;color:#fff;border:0;border-radius:99px;padding:1.2vh 3vw;font-size:max(2.2vh,14px);margin:0 1vw 1.5vh 0;font-family:inherit}
+.btn.pri{background:var(--y);color:#000;font-weight:800}
+.inp{background:#ffffff1f;border:0;color:#fff;border-radius:1.5vh;padding:1.2vh 2vw;font-size:max(2.4vh,16px);margin:1vh 1vw 1vh 0;width:30%;font-family:inherit}
+.inp.q{width:21%;padding:1.2vh 1.2vw}
+.tl{opacity:.55;font-size:max(1.8vh,12px);margin-top:1vh}
+.mrow{display:flex;justify-content:space-between;align-items:center;gap:2vw}
+.mrow .x{background:none;border:0;color:#ff7b8f;font-size:max(3vh,20px);padding:0 1vw}
+.tot{display:flex;gap:3vw;font-size:max(2.6vh,16px)}
+.tot b{font-family:var(--num);font-size:max(4vh,24px)}
+svg{width:100%;height:auto;display:block;margin-top:1vh}
+
+/* Punkte-Uebersicht und Highlights */
+.chips{display:flex;gap:1vw;flex-wrap:wrap;margin:1.2vh 0}
+.chip{background:#ffffff14;border:0;color:#fff;border-radius:99px;padding:1vh 2.4vw;font-size:max(2vh,13px);font-family:inherit;opacity:.8}
+.chip.on{background:var(--y);color:#000;opacity:1;font-weight:800}
+.gr{display:grid;grid-template-columns:minmax(9vw,auto) auto 1fr auto;align-items:center;gap:1.5vw;padding:1vh 1.5vw;border-radius:1.2vh;margin-bottom:.5vh;background:#ffffff0a}
+.gr.brk{background:#e6ff3d1f}
+.gs{font-family:var(--num);font-weight:900;font-size:max(2.8vh,16px);font-style:italic;white-space:nowrap}
+.sv{display:flex;align-items:center;justify-content:center;min-width:max(4.6vh,26px);height:max(4.6vh,26px);padding:0 .8vw;border-radius:99px;font-weight:900;font-size:max(2vh,12px);color:#fff;white-space:nowrap}
+.dots{display:flex;flex-wrap:wrap;gap:.7vw}
+.d{display:inline-block;width:max(1.9vh,10px);height:max(1.9vh,10px);border-radius:50%}
+.d0{background:var(--a)}.d1{background:var(--b)}
+.tag{font-size:max(1.8vh,11px);background:#ffffff1f;border-radius:99px;padding:.3vh 1vw;white-space:nowrap}
+.hl{display:flex;gap:2vw;align-items:center;padding:1.4vh 1.5vw;border-radius:1.4vh;background:#ffffff0f;margin-top:.8vh}
+.hl i{font-style:normal;font-size:max(3vh,18px);width:4vh;text-align:center}
+.hl b{display:block;font-size:max(2.4vh,15px)}
+.hl small{opacity:.65;font-size:max(1.9vh,12px)}
+</style></head><body>
+
+<div id="app">
+  <div class="top"><div id="n0" class="name">Claudio</div><div id="time">00:00</div><div id="n1" class="name">Alessandro</div></div>
+  <div>
+    <div class="glabel"><span id="mode">Einzel</span> · Games</div>
+    <div class="games"><div id="g0" class="gbox">0</div><div class="gsep">:</div><div id="g1" class="gbox">0</div></div>
+  </div>
+  <div class="main">
+    <div class="pan c0" id="pan0"><div id="s0" class="side"></div><div class="pts"><span id="p0">0</span></div></div>
+    <div class="sets"><div id="hist"></div></div>
+    <div class="pan c1" id="pan1"><div id="s1" class="side"></div><div class="pts"><span id="p1">0</span></div></div>
+  </div>
+</div>
+
+<div id="stats" class="page"><h1>Statistik</h1><div id="statsBody"></div></div>
+<div id="matches" class="page">
+  <h1>Matches</h1>
+  <div class="card">
+    <div class="sub">Spielernamen im Einzel (Spieler 1 = Up-Taste, Spieler 2 = Down-Taste)</div>
+    <input id="in0" class="inp" maxlength="12" placeholder="Spieler 1">
+    <input id="in1" class="inp" maxlength="12" placeholder="Spieler 2">
+    <button class="btn pri" id="bNames">Übernehmen</button>
+  </div>
+  <div class="card">
+    <div class="sub">Spielernamen im Doppel (Team 1 = Spieler 1 + 2, Team 2 = Spieler 3 + 4)</div>
+    <input id="q0" class="inp q" maxlength="12" placeholder="Spieler 1">
+    <input id="q1" class="inp q" maxlength="12" placeholder="Spieler 2">
+    <input id="q2" class="inp q" maxlength="12" placeholder="Spieler 3">
+    <input id="q3" class="inp q" maxlength="12" placeholder="Spieler 4">
+    <button class="btn pri" id="bNames4">Übernehmen</button>
+    <div class="tl">Die Anzeige im Doppel übernimmt die Namen sofort. Die Uhr holt sie beim Start oder bei «Neues Match».</div>
+  </div>
+  <div class="card">
+    <div class="sub">Zahlengrösse Punktestand (Live-Anzeige) · <span id="scaleVal">100%</span></div>
+    <button class="btn" id="bSm">Kleiner</button>
+    <button class="btn" id="bLg">Grösser</button>
+  </div>
+  <div id="totals" class="card"></div>
+  <div>
+    <button class="btn pri" id="bSave">Aktuelles Match speichern</button>
+    <button class="btn" id="bExp">Export</button>
+    <button class="btn" id="bImp">Import</button>
+    <input type="file" id="fImp" accept=".json,application/json" style="display:none">
+  </div>
+  <div id="list"></div>
+</div>
+
+<div id="nav">
+  <button data-v="live" class="on">Live</button>
+  <button data-v="stats">Statistik</button>
+  <button data-v="matches">Matches</button>
+  <button id="bSwap">⇄ Seiten</button>
+</div>
+<div id="st">v30 · warte auf Uhr…</div>
+
+<script>
+const T="padel-cv-7k3q9x2m4w8d";
+if(location.search.indexOf("reset")>-1){try{localStorage.clear()}catch(_){}location.replace(location.pathname);}
+const V="v30 · ";
+const $=id=>document.getElementById(id);
+const rd=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(_){return d}};
+const wr=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}};
+
+let matches=rd("padel_matches",[]);
+let cur=rd("padel_cur",null);
+let names=rd("padel_names",null);
+let names4=rd("padel_names4",null);
+let numScale=rd("padel_scale13",1.0);
+let swapped=rd("padel_swapped",false);
+let swapAt=rd("padel_swapAt",0);
+let lastD=null;
+let sel=null,view="live",ptsTab=null;
+let base=0,recv=Date.now(),fin=false,lastEl=cur?cur.el||0:0;
+const cut6=s=>String(s||"").slice(0,6);
+/* Anzeigenamen: Einzel = eigene Namen, Doppel = eigene 4 Namen voll ausgeschrieben als "Vorname/Partner" */
+const nm=d=>{
+  if(d.dbl){
+    if(names4)return [names4[0]+"/"+names4[1],names4[2]+"/"+names4[3]];
+    return d.n;
+  }
+  return names||d.n;
+};
+/* Gekuerzte Doppel-Namen (6 Buchstaben, z. B. aus aelteren Matches) zum vollen Namen ergaenzen */
+function fullName(lab){
+  const s=String(lab||"");
+  if(!names4||s.indexOf("/")<0)return s;
+  return s.split("/").map(p=>{
+    for(let i=0;i<4;i++){if(names4[i]===p)return p}
+    for(let i=0;i<4;i++){if(cut6(names4[i])===p)return names4[i]}
+    return p;
+  }).join("/");
+}
+const mNames=m=>(m.n||["",""]).map(x=>m.dbl?fullName(x):x);
+/* Index 0..3 des aufschlagenden Spielers im Doppel, -1 = unbekannt.
+   Primaer ueber die Namen, die die Uhr selbst mitsendet (d.n = Teamlabel der Uhr, d.sn = Aufschlaeger).
+   So stimmt die Zuordnung auch, wenn auf der Seite andere Namen stehen als auf der Uhr. */
+function srvIdx(d){
+  if(!d.dbl||d.fin)return -1;
+  if(typeof d.si==="number")return d.si;
+  const t=d.sv;
+  const full=String(d.sn||"");
+  const sn=cut6(full);
+  const w=String((d.n&&d.n[t])||"").split("/");
+  if(w.length===2&&w[0]!==w[1]){
+    if(w[0]===sn)return t*2;
+    if(w[1]===sn)return t*2+1;
+  }
+  if(names4){
+    for(let k=0;k<2;k++){if(names4[t*2+k]===full)return t*2+k}
+    for(let k=0;k<2;k++){if(cut6(names4[t*2+k])===sn)return t*2+k}
+  }
+  return -1;
+}
+
+/* ---------- Seiten wechseln (nur Anzeige) ---------- */
+function paintIdle(){
+  const L=swapped?1:0,R=1-L;
+  $("pan0").className="pan c"+L;
+  $("pan1").className="pan c"+R;
+  $("bSwap").classList.toggle("on",swapped);
+  if(names){$("n0").textContent=names[L];$("n1").textContent=names[R]}
+}
+$("bSwap").onclick=()=>{
+  swapped=!swapped;
+  swapAt=lastD?lastD.h.length:0;
+  wr("padel_swapped",swapped);wr("padel_swapAt",swapAt);
+  paintIdle();
+  if(lastD)render(lastD);
+  if(view!=="live")show("live");
+};
+paintIdle();
+
+/* ---------- Namen oben: Einzel = Pille, Doppel = Initialen ---------- */
+/* Immer die ersten drei Buchstaben: erster gross, Rest klein */
+function ini(p){
+  const s=String(p||"");
+  return s.charAt(0).toUpperCase()+s.slice(1,3).toLowerCase();
+}
+function fillTeam(el,team,n,d){
+  const lab=String(n[team]||"");
+  const isSrv=(d.sv===team&&!d.fin);
+  if(d.dbl&&lab.indexOf("/")>0){
+    const parts=lab.split("/");
+    const si=srvIdx(d);
+    const col=team===0?"#2b7fff":"#ff4f7b";
+    el.className="name dbl";
+    el.innerHTML=parts.map((p,k)=>{
+      const on=isSrv&&si===team*2+k;
+      return `<span class="ini${on?" on":""}" style="border-color:${on?"#e6ff3d":col}">${ini(p)}</span>`;
+    }).join("");
+  }else{
+    el.className="name"+(isSrv?" srv":"");
+    el.textContent=lab;
+  }
+}
+
+/* ---------- Live-Anzeige ---------- */
+/* Zahlen aus Bildschirmgroesse; "WIN" bekommt eine eigene, breitenbasierte Grösse */
+function fit(){
+  const vw=window.innerWidth,vh=window.innerHeight;
+  ["p0","p1"].forEach(a=>{
+    const el=$(a);
+    const txt=el.parentElement.classList.contains("txt");
+    const len=Math.max(1,(el.textContent||"").length);
+    let size;
+    if(txt){
+      size=Math.min(vh*0.34,vw*0.12)*Math.min(numScale,1);
+    }else{
+      const byH=vh*0.36;
+      const byW=(vw*0.36)/(len*0.62+0.1);
+      size=Math.min(byH,byW)*numScale;
+    }
+    el.style.fontSize=Math.max(24,size)+"px";
+  });
+}
+
+function render(d){
+  lastD=d;
+  const n=nm(d);
+  const L=swapped?1:0,R=1-L;
+  $("pan0").className="pan c"+L;
+  $("pan1").className="pan c"+R;
+  fillTeam($("n0"),L,n,d);
+  fillTeam($("n1"),R,n,d);
+  let pl=d.p[L],pr=d.p[R];
+  if(d.fin){const w=d.st[0]>d.st[1]?0:1;pl=(w===L)?"WIN":"";pr=(w===R)?"WIN":""}
+  $("p0").textContent=pl;$("p1").textContent=pr;
+  $("p0").parentElement.classList.toggle("txt",!!d.fin);
+  $("p1").parentElement.classList.toggle("txt",!!d.fin);
+  $("g0").textContent=d.g[L];$("g1").textContent=d.g[R];
+  $("mode").textContent=d.dbl?"Doppel":"Einzel";
+  /* Im Feld nur Seite R/L, der Aufschlaeger ist oben markiert */
+  $("s0").textContent=(d.sv===L&&!d.fin)?"● "+d.sd+(d.tb?" · TB":""):"";
+  $("s1").textContent=(d.sv===R&&!d.fin)?"● "+d.sd+(d.tb?" · TB":""):"";
+  $("hist").style.setProperty("--rows",Math.max(1,d.h.length));
+  $("hist").innerHTML=d.h.map((s,i)=>`<div class="row"><small>Satz ${i+1}</small><b>${s[L]}:${s[R]}</b></div>`).join("");
+  const hint=d.h.length>0&&d.h.length!==swapAt&&!d.fin&&(d.g[0]+d.g[1])===0&&d.p[0]==="0"&&d.p[1]==="0";
+  $("bSwap").classList.toggle("hint",hint);
+  base=d.el;recv=Date.now();fin=d.fin;
+  fit();setTimeout(fit,300);
+}
+
+setInterval(()=>{
+  if(fin)return;
+  const s=Math.floor(base+(Date.now()-recv)/1000);
+  $("time").textContent=String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
+},500);
+
+/* ---------- Speicher ---------- */
+function saveMatch(m){
+  if(!m||!m.lg)return;
+  const c=JSON.parse(JSON.stringify(m));
+  const i=matches.findIndex(x=>x.id===c.id);
+  if(i>=0)matches[i]=c;else matches.unshift(c);
+  matches.sort((a,b)=>b.id-a.id);
+  wr("padel_matches",matches);
+}
+
+function onData(d){
+  lastD=d;
+  const lgs=String(d.lg||"");
+  if(!cur||d.el<lastEl-5){
+    if(cur&&cur.lg&&String(cur.lg).length>0)saveMatch(cur);
+    cur={id:Date.now(),sg:{}};
+    /* neues Match: Seiten zuruecksetzen */
+    swapped=false;swapAt=0;wr("padel_swapped",false);wr("padel_swapAt",0);
+  }
+  lastEl=d.el;
+  /* Doppel: Aufschlaeger (Einzelspieler) pro Game merken. Schluessel = Nummer des Games im Match (0 = erstes Game) */
+  if(!cur.sg)cur.sg={};
+  if(d.dbl&&!d.fin){
+    const gno=d.h.reduce((x,s)=>x+s[0]+s[1],0)+d.g[0]+d.g[1];
+    const si=srvIdx(d);
+    if(si>=0&&cur.sg[gno]===undefined)cur.sg[gno]=si;
+  }
+  cur.n=nm(d);cur.h=d.h;cur.st=d.st;cur.g=d.g;cur.lg=lgs;cur.el=d.el;cur.fin=d.fin;cur.dbl=!!d.dbl;
+  wr("padel_cur",cur);
+  if(cur.lg)saveMatch(cur);
+  render(d);
+  if(view==="stats"&&!sel)renderStats();
+}
+
+/* ---------- Namen ---------- */
+function fillNames(){
+  const n=names||(cur&&!cur.dbl&&cur.n)||["Claudio","Alessandro"];
+  $("in0").value=n[0];$("in1").value=n[1];
+  const q=names4||["","","",""];
+  for(let i=0;i<4;i++)$("q"+i).value=q[i];
+}
+$("bNames").onclick=()=>{
+  const a=$("in0").value.trim().replace(/\|/g,""),b=$("in1").value.trim().replace(/\|/g,"");
+  if(!a||!b){alert("Bitte beide Namen eingeben.");return}
+  names=[a.slice(0,12),b.slice(0,12)];
+  wr("padel_names",names);
+  if(cur&&!cur.dbl){cur.n=names;wr("padel_cur",cur);if(cur.lg&&matches.some(x=>x.id===cur.id))saveMatch(cur)}
+  if(lastD)render(lastD);else paintIdle();
+  fetch(`https://ntfy.sh/${T}-cmd`,{method:"POST",body:names[0]+"|"+names[1]})
+    .then(r=>alert(r.ok?"Namen gespeichert und für die Uhr bereitgestellt.":"Gespeichert, aber Senden an die Uhr fehlgeschlagen."))
+    .catch(()=>alert("Gespeichert, aber ohne Internet nicht an die Uhr gesendet."));
+};
+$("bNames4").onclick=()=>{
+  const q=[0,1,2,3].map(i=>$("q"+i).value.trim().replace(/[|\/]/g,"").slice(0,12));
+  if(q.some(x=>!x)){alert("Bitte alle vier Namen eingeben.");return}
+  names4=q;
+  wr("padel_names4",names4);
+  if(cur&&cur.dbl){cur.n=nm({dbl:true,n:cur.n});wr("padel_cur",cur);if(cur.lg&&matches.some(x=>x.id===cur.id))saveMatch(cur)}
+  if(lastD)render(lastD);
+  fetch(`https://ntfy.sh/${T}-cmd4`,{method:"POST",body:q.join("|")})
+    .then(r=>alert(r.ok?"Doppel-Namen gespeichert und für die Uhr bereitgestellt.":"Gespeichert, aber Senden an die Uhr fehlgeschlagen."))
+    .catch(()=>alert("Gespeichert, aber ohne Internet nicht an die Uhr gesendet."));
+};
+$("n0").onclick=$("n1").onclick=()=>show("matches");
+
+/* ---------- Zahlengrösse ---------- */
+function showScale(){$("scaleVal").textContent=Math.round(numScale*100)+"%"}
+$("bSm").onclick=()=>{numScale=Math.max(0.3,Math.round((numScale-0.1)*10)/10);wr("padel_scale13",numScale);showScale();fit()};
+$("bLg").onclick=()=>{numScale=Math.min(2.0,Math.round((numScale+0.1)*10)/10);wr("padel_scale13",numScale);showScale();fit()};
+showScale();
+
+/* ---------- Statistik ---------- */
+/* Ziffer im Protokoll = Aufschlaeger*2 + Punktgewinner.
+   Das Protokoll wird wie ein Match nachgespielt (Vorteilsregel, Tiebreak bei 6:6). */
+function calc(lg){
+  lg=String(lg||"");
+  const r={pts:[0,0],own:[0,0],ownW:[0,0],ret:[0,0],retW:[0,0],best:[0,0],mom:[0],
+           bpO:[0,0],bpW:[0,0],brk:[0,0],breaks:[]};
+  let last=-1,run=0,diff=0;
+  let g=[0,0],gp=[0,0],tb=false,tp=[0,0],srvGame=-1;
+  let i=0;
+  for(const ch of lg){
+    const c=+ch,w=c%2,s=c>>1,o=1-s;
+    r.pts[w]++;
+    r.own[s]++;if(w===s)r.ownW[s]++;
+    r.ret[o]++;if(w===o)r.retW[o]++;
+    if(w===last)run++;else{run=1;last=w}
+    if(run>r.best[w])r.best[w]=run;
+    diff+=w===0?1:-1;r.mom.push(diff);
+
+    if(!tb){
+      if(gp[0]+gp[1]===0)srvGame=s;
+      /* Breakchance: Rueckschlaeger hat 40 oder Vorteil und liegt vorn */
+      if(gp[o]>=3&&gp[o]>gp[s]){
+        r.bpO[o]++;
+        if(w===o)r.bpW[o]++;
+      }
+      gp[w]++;
+      if(gp[w]>=4&&gp[w]-gp[1-w]>=2){
+        if(w!==srvGame){r.brk[w]++;r.breaks.push({i:i+1,by:w})}
+        g[w]++;gp=[0,0];
+        if(g[w]>=6&&g[w]-g[1-w]>=2){g=[0,0]}
+        else if(g[0]===6&&g[1]===6){tb=true;tp=[0,0]}
+      }
+    }else{
+      tp[w]++;
+      if(tp[w]>=7&&tp[w]-tp[1-w]>=2){tb=false;g=[0,0];gp=[0,0];tp=[0,0]}
+    }
+    i++;
+  }
+  return r;
+}
+
+/* Spielt das Protokoll Game fuer Game nach: Saetze, Games mit Punktereihe, Highlights */
+function analyze(lg){
+  lg=String(lg||"");
+  const sets=[];
+  let cs={games:[],g:[0,0]};
+  let gp=[0,0],gpts=[],srvGame=-1,tb=false,tp=[0,0];
+  const hl={saved:[0,0],love:[0,0],streak:[null,null],comeback:null};
+  let last=-1,run=0,start=null;
+  for(const ch of lg){
+    const c=+ch,w=c%2,s=c>>1;
+    /* Punkteserie */
+    if(w===last)run++;
+    else{run=1;last=w;start={g:[cs.g[0],cs.g[1]],set:sets.length+1}}
+    if(!hl.streak[w]||run>hl.streak[w].n)hl.streak[w]={n:run,g:start.g,set:start.set};
+    if(gpts.length===0)srvGame=s;
+    /* abgewehrter Satzball: Gegner a haette mit diesem Punkt den Satz gewonnen */
+    for(let a=0;a<2;a++){
+      const d=1-a;
+      let sp=false;
+      if(!tb)sp=(gp[a]>=3&&gp[a]>gp[d])&&(cs.g[a]>=5&&cs.g[a]>cs.g[d]);
+      else sp=(tp[a]>=6&&tp[a]>tp[d]);
+      if(sp&&w===d)hl.saved[d]++;
+    }
+    gpts.push(w);
+    if(!tb){
+      gp[w]++;
+      if(gp[w]>=4&&gp[w]-gp[1-w]>=2){
+        cs.g[w]++;
+        cs.games.push({srv:srvGame,w:w,sc:[cs.g[0],cs.g[1]],pts:gpts,brk:w!==srvGame,tb:false});
+        gpts=[];gp=[0,0];
+        if(cs.g[w]>=6&&cs.g[w]-cs.g[1-w]>=2){sets.push(cs);cs={games:[],g:[0,0]}}
+        else if(cs.g[0]===6&&cs.g[1]===6){tb=true;tp=[0,0]}
+      }
+    }else{
+      tp[w]++;
+      if(tp[w]>=7&&tp[w]-tp[1-w]>=2){
+        cs.g[w]++;
+        cs.games.push({srv:srvGame,w:w,sc:[cs.g[0],cs.g[1]],pts:gpts,brk:false,tb:true,tbsc:[tp[0],tp[1]]});
+        gpts=[];gp=[0,0];tp=[0,0];tb=false;
+        sets.push(cs);cs={games:[],g:[0,0]};
+      }
+    }
+  }
+  if(cs.games.length||gpts.length){cs.open=true;cs.openPts=gpts;cs.openSrv=gpts.length?srvGame:-1;sets.push(cs)}
+
+  /* Games zu null */
+  sets.forEach(st=>st.games.forEach(g=>{
+    if(!g.tb&&g.pts.length===4&&g.pts.every(x=>x===g.w))hl.love[g.w]++;
+  }));
+  /* Aufholjagd: Satzsieger lag mindestens 2 Games hinten */
+  sets.forEach((st,i)=>{
+    if(st.open)return;
+    const W=st.g[0]>st.g[1]?0:1,O=1-W;
+    let best=null;
+    st.games.forEach(g=>{
+      const def=g.sc[O]-g.sc[W];
+      if(def>=2&&g.sc[O]>=4&&(!best||def>=best.def))best={def:def,from:[g.sc[W],g.sc[O]]};
+    });
+    if(best&&(!hl.comeback||best.def>=hl.comeback.def))hl.comeback={def:best.def,from:best.from,by:W,set:i+1};
+  });
+  return {sets:sets,hl:hl};
+}
+
+/* Aufschlaeger (Einzelspieler 0..3) pro Game im Doppel.
+   Quelle 1: von der Uhr gemerkt (m.sg, Schluessel = Game-Nummer im Match).
+   Quelle 2: Luecken pro Satz und Team ueber die Aufschlagreihenfolge ergaenzen
+   (pro Team wechselt der Spieler bei jedem eigenen Aufschlag). Tiebreak-Games nur aus Quelle 1.
+   Ergebnis: pro Satz ein Array, pro Game ein Index oder -1. */
+function srvPlayers(a,m){
+  const sg=(m&&m.sg)||{};
+  let off=0;
+  return a.sets.map(st=>{
+    const ents=st.games.map((g,j)=>({t:g.srv,tb:!!g.tb,num:off+j}));
+    if(st.open&&st.openPts.length)ents.push({t:st.openSrv,tb:false,num:off+st.games.length});
+    const res=ents.map(e=>{
+      const v=sg[e.num];
+      return (typeof v==="number"&&v>=0&&(v>>1)===e.t)?v:-1;
+    });
+    [0,1].forEach(t=>{
+      const q=[];
+      ents.forEach((e,i)=>{if(e.t===t&&!e.tb)q.push(i)});
+      let p0=-1;
+      for(let k=0;k<q.length;k++){if(res[q[k]]>=0){p0=k;break}}
+      if(p0<0)return;
+      const k0=res[q[p0]]&1;
+      for(let k=0;k<q.length;k++){
+        if(res[q[k]]<0)res[q[k]]=t*2+((((k0+k-p0)%2)+2)%2);
+      }
+    });
+    off+=st.games.length;
+    return res;
+  });
+}
+
+const pct=(a,b)=>b?Math.round(100*a/b):0;
+const conv=(w,o)=>o?`${w}/${o} (${pct(w,o)}%)`:"–";
+function srow(label,ta,tb,x,y){
+  const w=(x+y)?100*x/(x+y):50;
+  return `<div class="st"><div class="l"><span>${ta}</span><em>${label}</em><span>${tb}</span></div><div class="bar"><i style="width:${w}%"></i><i style="width:${100-w}%"></i></div></div>`;
+}
+/* Padelball: gelber Ball, Rand in der Farbe des Spielers, der das Break gemacht hat */
+function ball(x,y,by){
+  const col=by===0?"#2b7fff":"#ff4f7b";
+  return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><circle r="9" fill="#e6ff3d" stroke="${col}" stroke-width="2.5"/><path d="M-5.5,-5 Q0,0 -5.5,5 M5.5,-5 Q0,0 5.5,5" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round"/></g>`;
+}
+function momentum(mom,breaks){
+  const W=600,H=220,n=Math.max(mom.length-1,1);
+  const mx=Math.max(3,...mom.map(Math.abs));
+  const X=i=>i/n*W;
+  const Y=v=>H/2-v/mx*(H/2-16);
+  const pts=mom.map((v,i)=>`${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(" ");
+  const balls=(breaks||[]).map(b=>ball(X(b.i),Y(mom[b.i]||0),b.by)).join("");
+  return `<svg viewBox="0 0 ${W} ${H}"><rect x="0" y="0" width="${W}" height="${H/2}" fill="#2b7fff14"/><rect x="0" y="${H/2}" width="${W}" height="${H/2}" fill="#ff4f7b14"/><line x1="0" y1="${H/2}" x2="${W}" y2="${H/2}" stroke="#ffffff55" stroke-dasharray="5 5"/><polyline points="${pts}" fill="none" stroke="#cfd8ff" stroke-width="3" stroke-linejoin="round"/>${balls}</svg>`;
+}
+
+/* Highlights-Karte */
+function hlHtml(a,s,n){
+  const h=a.hl,items=[];
+  if(h.comeback)items.push(["↗",`Aufgeholt von ${h.comeback.from[0]}–${h.comeback.from[1]} in Satz ${h.comeback.set}`,n[h.comeback.by]]);
+  [0,1].forEach(p=>{const b=h.streak[p];if(b&&b.n>=5)items.push(["⚡",`${b.n} Punkte in Folge ab ${b.g[p]}–${b.g[1-p]} in Satz ${b.set}`,n[p]])});
+  [0,1].forEach(p=>{const x=h.saved[p];if(x>0)items.push(["🛡",`${x} ${x===1?"Satzball":"Satzbälle"} abgewehrt`,n[p]])});
+  [0,1].forEach(p=>{const x=s.bpO[1-p]-s.bpW[1-p];if(x>=3)items.push(["🛡",`${x} Breakbälle abgewehrt`,n[p]])});
+  [0,1].forEach(p=>{const x=h.love[p];if(x>=2)items.push(["★",`${x} Games zu null gewonnen`,n[p]])});
+  const body=items.length
+    ?items.map(i=>`<div class="hl"><i>${i[0]}</i><div><b>${i[1]}</b><small>${i[2]}</small></div></div>`).join("")
+    :'<div class="sub">Noch keine Highlights.</div>';
+  return `<div class="card"><div class="hd"><span>Highlights</span></div>${body}</div>`;
+}
+
+/* Punkte-Uebersicht: pro Satz eine Zeile pro Game */
+function ptsHtml(a,n,m){
+  const sets=a.sets;
+  if(!sets.length)return '<div class="card"><div class="hd"><span>Punkte</span></div><div class="sub">Noch kein Game beendet.</div></div>';
+  let tab=ptsTab;
+  if(tab===null||tab>=sets.length)tab=sets.length-1;
+  const st=sets[tab];
+  const col=t=>t===0?"var(--a)":"var(--b)";
+  const ti=t=>String(n[t]||"").split("/").map(x=>x.charAt(0).toUpperCase()).join("/");
+  const sp=(m&&m.dbl)?(srvPlayers(a,m)[tab]||[]):[];
+  /* Doppel: Einzelspieler (drei Buchstaben), sonst Initialen des Teams bzw. Einzelspielers */
+  const lab=(t,idx)=>{
+    const parts=String(n[t]||"").split("/");
+    if(m&&m.dbl&&parts.length===2&&typeof idx==="number"&&idx>=0)return ini(parts[idx&1]);
+    return ti(t);
+  };
+  const dots=arr=>arr.map(x=>`<i class="d d${x}"></i>`).join("");
+  const chips=sets.map((s2,i)=>`<button class="chip${tab===i?" on":""}" data-tab="${i}">Satz ${i+1} · ${s2.g[0]}–${s2.g[1]}${s2.open?" · läuft":""}</button>`).join("");
+  let rows=st.games.map((g,j)=>{
+    const tag=g.brk?'<span class="tag">Break</span>':(g.tb?`<span class="tag">TB ${g.tbsc[0]}:${g.tbsc[1]}</span>`:"<span></span>");
+    return `<div class="gr${g.brk?" brk":""}"><b class="gs">${g.sc[0]}–${g.sc[1]}</b><span class="sv" style="background:${col(g.srv)}">${lab(g.srv,sp[j])}</span><span class="dots">${dots(g.pts)}</span>${tag}</div>`;
+  }).join("");
+  if(st.open&&st.openPts.length){
+    rows+=`<div class="gr"><b class="gs">${st.g[0]}–${st.g[1]}</b><span class="sv" style="background:${col(st.openSrv)}">${lab(st.openSrv,sp[st.games.length])}</span><span class="dots">${dots(st.openPts)}</span><span class="tag">läuft</span></div>`;
+  }
+  return `<div class="card"><div class="hd"><span>Punkte</span></div><div class="chips">${chips}</div><div class="sub" style="margin-bottom:1vh">Satz ${tab+1} · ${st.games.length} ${st.games.length===1?"Game":"Games"} · Aufschläger in der Farbe seines Teams, Punkte in der Farbe des Gewinners</div>${rows}</div>`;
+}
+$("statsBody").addEventListener("click",e=>{
+  const t=e.target.closest("[data-tab]");
+  if(t){ptsTab=+t.dataset.tab;renderStats()}
+});
+
+const resTxt=m=>(m.h||[]).map(s=>s[0]+":"+s[1]).join("  ")||"–";
+const dateTxt=id=>new Date(id).toLocaleString("de-CH",{dateStyle:"short",timeStyle:"short"});
+
+function renderStats(){
+  const b=$("statsBody");
+  try{
+    const m=sel||cur||matches[0];
+    if(!m||!m.lg){b.innerHTML='<div class="card">Noch keine Punkte erfasst. (Die Uhr hat noch kein Protokoll gesendet.)</div>';return}
+    const s=calc(m.lg),a=analyze(m.lg);
+    const n=m.n?mNames(m):["Spieler 1","Spieler 2"];
+    const o=[pct(s.ownW[0],s.own[0]),pct(s.ownW[1],s.own[1])];
+    const r=[pct(s.retW[0],s.ret[0]),pct(s.retW[1],s.ret[1])];
+    const bp=[pct(s.bpW[0],s.bpO[0]),pct(s.bpW[1],s.bpO[1])];
+    const tot=s.pts[0]+s.pts[1];
+    b.innerHTML=`<div class="card">
+      <div class="hd"><span>${n[0]} – ${n[1]}</span><span class="res">${resTxt(m)}</span></div>
+      <div class="sub">${dateTxt(m.id)} · ${tot} Punkte · ${m.dbl?"Doppel":"Einzel"}${m.fin?"":" · läuft / nicht beendet"}</div>
+      ${srow("Punkte gesamt",s.pts[0],s.pts[1],s.pts[0],s.pts[1])}
+      ${srow("Eigener Aufschlag gewonnen",`${o[0]}% (${s.ownW[0]}/${s.own[0]})`,`${o[1]}% (${s.ownW[1]}/${s.own[1]})`,o[0],o[1])}
+      ${srow("Return gewonnen",`${r[0]}% (${s.retW[0]}/${s.ret[0]})`,`${r[1]}% (${s.retW[1]}/${s.ret[1]})`,r[0],r[1])}
+      ${srow("Breakchancen",conv(s.bpW[0],s.bpO[0]),conv(s.bpW[1],s.bpO[1]),bp[0],bp[1])}
+      ${srow("Längste Serie",s.best[0],s.best[1],s.best[0],s.best[1])}
+    </div>
+    ${hlHtml(a,s,n)}
+    ${ptsHtml(a,n,m)}
+    <div class="card"><div class="hd"><span>Momentum</span></div>
+      <div class="sub">Über der Linie führt ${n[0]}, unter der Linie ${n[1]}. Ein Padelball markiert ein Break, der Rand zeigt, wer es gemacht hat.</div>
+      ${momentum(s.mom,s.breaks)}</div>`;
+  }catch(err){
+    b.innerHTML='<div class="card">Fehler in der Statistik: '+String(err&&err.message||err)+'</div>';
+  }
+}
+
+/* ---------- Matchliste ---------- */
+function winner(m){
+  if(!m.st)return -1;
+  if(m.st[0]>m.st[1])return 0;
+  if(m.st[1]>m.st[0])return 1;
+  return -1;
+}
+function renderMatches(){
+  const w=[0,0];let n=names||["Claudio","Alessandro"];
+  matches.forEach(m=>{const k=winner(m);if(k>=0)w[k]++});
+  $("totals").innerHTML=`<div class="sub">Gesamtbilanz (Spieler 1 / Spieler 2)</div><div class="tot"><span>${matches.length} Matches</span><span>${n[0]} <b>${w[0]}</b></span><span>${n[1]} <b>${w[1]}</b></span></div>`;
+  $("list").innerHTML=matches.length?matches.map(m=>`<div class="card"><div class="mrow"><div data-open="${m.id}" style="flex:1;min-width:0"><div class="hd"><span>${mNames(m).join(" – ")}</span><span class="res">${resTxt(m)}</span></div><div class="sub">${dateTxt(m.id)} · ${String(m.lg||"").length} Punkte · ${m.dbl?"Doppel":"Einzel"}</div></div><button class="x" data-del="${m.id}">✕</button></div></div>`).join(""):'<div class="card">Noch keine gespeicherten Matches.</div>';
+}
+$("list").addEventListener("click",e=>{
+  const o=e.target.closest("[data-open]"),d=e.target.closest("[data-del]");
+  if(d){
+    if(confirm("Match löschen?")){matches=matches.filter(m=>m.id!==+d.dataset.del);wr("padel_matches",matches);renderMatches()}
+  }else if(o){
+    sel=matches.find(m=>m.id===+o.dataset.open)||null;ptsTab=null;show("stats");
+  }
+});
+$("bSave").onclick=()=>{
+  if(cur&&cur.lg){saveMatch(cur);renderMatches();alert("Match gespeichert.")}
+  else alert("Es gibt noch kein laufendes Match.");
+};
+$("bExp").onclick=()=>{
+  const blob=new Blob([JSON.stringify(matches,null,1)],{type:"application/json"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="padel-matches-"+new Date().toISOString().slice(0,10)+".json";
+  document.body.appendChild(a);a.click();a.remove();
+};
+$("bImp").onclick=()=>$("fImp").click();
+$("fImp").onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const rdr=new FileReader();
+  rdr.onload=()=>{
+    try{
+      const arr=JSON.parse(rdr.result);
+      if(!Array.isArray(arr))throw 0;
+      arr.forEach(m=>{if(m&&m.id&&!matches.some(x=>x.id===m.id))matches.push(m)});
+      matches.sort((a,b)=>b.id-a.id);wr("padel_matches",matches);renderMatches();
+      alert("Import fertig.");
+    }catch(_){alert("Datei nicht lesbar.")}
+  };
+  rdr.readAsText(f);e.target.value="";
+};
+
+/* ---------- Reiter ---------- */
+function show(v){
+  view=v;
+  $("app").style.display=v==="live"?"grid":"none";
+  $("stats").style.display=v==="stats"?"block":"none";
+  $("matches").style.display=v==="matches"?"block":"none";
+  document.querySelectorAll("#nav button[data-v]").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
+  if(v==="live"){sel=null;fit();setTimeout(fit,200)}
+  if(v==="stats")renderStats();
+  if(v==="matches"){fillNames();renderMatches();showScale()}
+}
+document.querySelectorAll("#nav button[data-v]").forEach(b=>b.onclick=()=>{if(b.dataset.v==="stats"){sel=null;ptsTab=null}show(b.dataset.v)});
+
+window.addEventListener("resize",fit);
+window.addEventListener("orientationchange",()=>setTimeout(fit,300));
+if(document.fonts&&document.fonts.ready){document.fonts.ready.then(fit)}
+setTimeout(fit,500);setTimeout(fit,1500);
+fit();
+
+/* ---------- Verbindung ---------- */
+const es=new EventSource(`https://ntfy.sh/${T}/sse?since=latest`);
+es.onopen=()=>$("st").textContent=V+"verbunden";
+es.onerror=()=>$("st").textContent=V+"Verbindung unterbrochen";
+es.onmessage=e=>{
+  try{
+    const m=JSON.parse(e.data);
+    if(m.event!=="message")return;
+    const d=JSON.parse(m.message);
+    onData(d);
+    $("st").textContent=V+"live · "+String(d.lg||"").length+" Punkte · "+(d.dbl?"Doppel":"Einzel");
+  }catch(err){
+    $("st").textContent=V+"Fehler: "+String(err&&err.message||err);
+  }
+};
+</script></body></html>
+
+
+
+
